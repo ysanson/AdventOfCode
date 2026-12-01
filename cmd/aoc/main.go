@@ -1,7 +1,7 @@
 // Command aoc scaffolds Advent of Code days and downloads their inputs.
 //
 //	go run ./cmd/aoc new [-y YEAR] [-d DAY]
-//	go run ./cmd/aoc fetch [-y YEAR]
+//	go run ./cmd/aoc fetch [-y YEAR]   (restores missing files in existing days)
 //
 // Run it from the repository root. The session cookie is read from the
 // AOC_SESSION environment variable, or from a .env file.
@@ -31,6 +31,9 @@ const userAgent = "github.com/ysanson/AdventOfCode cmd/aoc"
 
 //go:embed templates/*.tmpl
 var templates embed.FS
+
+// stubFiles are the code files generated from a template of the same name.
+var stubFiles = []string{"main.go", "main_test.go"}
 
 var (
 	baseURL = "https://adventofcode.com"
@@ -109,8 +112,7 @@ func dayDir(year, day int) string {
 
 func newDay(year, day int) error {
 	dir := dayDir(year, day)
-	files := []string{"main.go", "main_test.go", "puzzle.go"}
-	for _, f := range files {
+	for _, f := range append(stubFiles[:len(stubFiles):len(stubFiles)], "puzzle.go") {
 		path := filepath.Join(dir, f)
 		if _, err := os.Stat(path); err == nil {
 			return fmt.Errorf("%s already exists, not overwriting (use fetch to restore a missing puzzle.go)", path)
@@ -123,14 +125,8 @@ func newDay(year, day int) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	for _, f := range files[:2] {
-		content, err := templates.ReadFile("templates/" + f + ".tmpl")
-		if err != nil {
-			return err
-		}
-		if err := writeNew(filepath.Join(dir, f), content); err != nil {
-			return err
-		}
+	if _, err := writeMissingStubs(dir); err != nil {
+		return err
 	}
 	if err := writeNew(filepath.Join(dir, "puzzle.go"), puzzle); err != nil {
 		return err
@@ -139,7 +135,28 @@ func newDay(year, day int) error {
 	return nil
 }
 
-// fetchMissing regenerates puzzle.go for existing day directories lacking one.
+// writeMissingStubs creates whichever code files dir lacks and returns how many.
+func writeMissingStubs(dir string) (int, error) {
+	created := 0
+	for _, f := range stubFiles {
+		path := filepath.Join(dir, f)
+		if _, err := os.Stat(path); err == nil {
+			continue
+		}
+		content, err := templates.ReadFile("templates/" + f + ".tmpl")
+		if err != nil {
+			return created, err
+		}
+		if err := writeNew(path, content); err != nil {
+			return created, err
+		}
+		created++
+	}
+	return created, nil
+}
+
+// fetchMissing restores any of main.go, main_test.go and puzzle.go that an
+// existing day directory lacks. Files that exist are left untouched.
 func fetchMissing(onlyYear int) error {
 	years, err := os.ReadDir(".")
 	if err != nil {
@@ -164,11 +181,23 @@ func fetchMissing(onlyYear int) error {
 			if !d.IsDir() || match == nil {
 				continue
 			}
-			path := filepath.Join(y.Name(), d.Name(), "puzzle.go")
+			dir := filepath.Join(y.Name(), d.Name())
+			created, err := writeMissingStubs(dir)
+			if err != nil {
+				return err
+			}
+			if created > 0 {
+				fmt.Printf("created %d code file(s) in %s\n", created, dir)
+				missing += created
+			}
+			path := filepath.Join(dir, "puzzle.go")
 			if _, err := os.Stat(path); err == nil {
 				continue
 			}
 			day, _ := strconv.Atoi(match[1])
+			if err := checkUnlocked(year, day); err != nil {
+				return err
+			}
 			puzzle, err := renderPuzzle(year, day)
 			if err != nil {
 				return fmt.Errorf("%s: %w", path, err)

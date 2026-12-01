@@ -8,7 +8,7 @@ Put your adventofcode.com session cookie in `.env` as `AOC_SESSION=<cookie>`, or
 ```sh
 go run ./cmd/aoc new                # scaffold today's puzzle and download its input
 go run ./cmd/aoc new -y 2025 -d 10  # scaffold a specific day
-go run ./cmd/aoc fetch              # regenerate any missing puzzle.go files
+go run ./cmd/aoc fetch              # restore missing files in existing day folders
 go run ./2025/Day10                 # run a solution
 go test ./2025/Day10                # check its answers
 go test -bench=. ./2025/Day10       # benchmark it

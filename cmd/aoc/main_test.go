@@ -124,6 +124,52 @@ func TestFetchOnlyFillsMissing(t *testing.T) {
 	}
 }
 
+func TestFetchFillsMissingCodeFiles(t *testing.T) {
+	requests := setup(t)
+	dir := filepath.Join("2024", "Day11")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	mainPath := filepath.Join(dir, "main.go")
+	puzzlePath := filepath.Join(dir, "puzzle.go")
+	for _, path := range []string{mainPath, puzzlePath} {
+		if err := os.WriteFile(path, []byte("mine"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := run([]string{"fetch"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{mainPath, puzzlePath} {
+		if got, _ := os.ReadFile(path); string(got) != "mine" {
+			t.Errorf("%s was overwritten: %q", path, got)
+		}
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "main_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "Tests.RunT(t, run)") {
+		t.Errorf("unexpected main_test.go:\n%s", got)
+	}
+	if requests.Load() != 0 {
+		t.Errorf("made %d requests with nothing to download", requests.Load())
+	}
+}
+
+func TestFetchRefusesLockedPuzzle(t *testing.T) {
+	requests := setup(t)
+	if err := os.MkdirAll(filepath.Join("2025", "Day06"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"fetch"}); err == nil || !strings.Contains(err.Error(), "unlocked") {
+		t.Fatalf("err = %v", err)
+	}
+	if requests.Load() != 0 {
+		t.Errorf("made %d requests", requests.Load())
+	}
+}
+
 func TestGoLiteralHandlesBackticks(t *testing.T) {
 	if got := goLiteral("a`b"); got != `"a`+"`"+`b"` {
 		t.Errorf("got %s", got)
