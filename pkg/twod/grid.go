@@ -2,6 +2,7 @@ package twod
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -65,11 +66,8 @@ func (g Grid) Set(pos Vector, value byte) {
 func (g Grid) Find(values ...byte) []Vector {
 	var founds []Vector
 	for i, cell := range g.Cells {
-		for _, value := range values {
-			if cell == value {
-				founds = append(founds, NewVector(i%g.W, i/g.W))
-				break
-			}
+		if slices.Contains(values, cell) {
+			founds = append(founds, NewVector(i%g.W, i/g.W))
 		}
 	}
 	return founds

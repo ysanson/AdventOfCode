@@ -2,6 +2,7 @@ package execute
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -15,6 +16,7 @@ func Run(run func(string) (any, any), test TestCases, puzzle string, verbose boo
 	// table is not computed a second time below.
 	results := make(map[string]result)
 	solve := func(input string) (any, any) {
+		input = strings.Trim(input, "\n")
 		r, seen := results[input]
 		if !seen {
 			start := time.Now()
