@@ -24,11 +24,10 @@ func run(input string) (any, any) {
 	alignedSquares, allSquares := 0, 0
 	for i, p := range trees {
 		for _, q := range trees[i+1:] {
-			if sq := squaresAround(grid, p, q); sq > 0 {
-				allSquares += sq
-				if p.X() == q.X() || p.Y() == q.Y() {
-					alignedSquares += sq
-				}
+			sq := squaresAround(grid, p, q)
+			allSquares += sq
+			if p.X() == q.X() || p.Y() == q.Y() {
+				alignedSquares += sq
 			}
 		}
 	}
