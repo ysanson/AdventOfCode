@@ -34,7 +34,7 @@ func (p *P) longestPath(currentDist int) (maxPos Vector, maxDist int) {
 	return
 }
 
-func (p *P) ShortestPathToPos(pos Vector, emptyPoints Map) (path []*P, distance float64, found bool) {
+func (p *P) ShortestPathToPos(pos Vector, emptyPoints Map) ([]*P, float64, bool) {
 	p.emptyPoints = emptyPoints
 	p.nodes = map[Vector]*P{p.Pos: p}
 	target := NewPoint(pos, 0)

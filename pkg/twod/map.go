@@ -2,12 +2,14 @@ package twod
 
 import (
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 )
 
-type Map map[Vector]interface{}
+type Map map[Vector]any
 
 // NewMapFromInput set every character from the input string into a Map object
 // based on its coordinate. Every vector in the map is positive, which means that
@@ -36,21 +38,17 @@ func (m Map) Equal(m2 Map) bool {
 
 func (m Map) Clone() Map {
 	clone := make(Map)
-	for k, v := range m {
-		clone[k] = v
-	}
+	maps.Copy(clone, m)
 	return clone
 }
 
 func (m Map) Merge(m2 Map) Map {
 	clone := m.Clone()
-	for k, v := range m2 {
-		clone[k] = v
-	}
+	maps.Copy(clone, m2)
 	return clone
 }
 
-func (m Map) Filter(matches ...interface{}) Map {
+func (m Map) Filter(matches ...any) Map {
 	clone := make(Map)
 	for k, v := range m {
 		if hasMatch(v, matches) {
@@ -60,7 +58,7 @@ func (m Map) Filter(matches ...interface{}) Map {
 	return clone
 }
 
-func (m Map) FilterOut(matches ...interface{}) Map {
+func (m Map) FilterOut(matches ...any) Map {
 	clone := make(Map)
 	for k, v := range m {
 		if !hasMatch(v, matches) {
@@ -133,15 +131,15 @@ func sortByDist(points []Vector, from Vector) []Vector {
 	return points
 }
 
-func (m Map) SortValuesByDist(from Vector) []interface{} {
-	sortedValues := []interface{}(nil)
+func (m Map) SortValuesByDist(from Vector) []any {
+	sortedValues := []any(nil)
 	for _, k := range m.SortByDist(from) {
 		sortedValues = append(sortedValues, m[k])
 	}
 	return sortedValues
 }
 
-func (m Map) Find(matches ...interface{}) []Vector {
+func (m Map) Find(matches ...any) []Vector {
 	founds := []Vector(nil)
 	for k, v := range m {
 		if hasMatch(v, matches) {
@@ -157,7 +155,7 @@ func (m Map) FindPattern(pattern Map, matchValue bool) []Vector {
 	if firstPoint != 0 {
 		pattern = pattern.Translate(-firstPoint)
 	}
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		matches := m.findExactPattern(pattern, matchValue)
 		if len(matches) != 0 {
 			return matches
@@ -265,28 +263,29 @@ func (m Map) String() string {
 	botRight := m.FindBottomRight()
 
 	// start with headers
-	s := lineHeaderString(topLeft.X(), botRight.X())
+	var s strings.Builder
+	s.WriteString(lineHeaderString(topLeft.X(), botRight.X()))
 
 	// display map
 	grad := 0
 	for j := topLeft.Y(); j >= botRight.Y(); j-- {
 		if grad%5 == 0 {
-			s += fmt.Sprintf("%d\t ┤", j)
+			fmt.Fprintf(&s, "%d\t ┤", j)
 		} else {
-			s += "\t │"
+			s.WriteString("\t │")
 		}
 		for i := topLeft.X(); i <= botRight.X(); i++ {
 			v, exist := m[NewVector(i, j)]
 			if exist {
-				s += printValue(v)
+				s.WriteString(printValue(v))
 			} else {
-				s += " "
+				s.WriteString(" ")
 			}
 		}
-		s += "\n"
+		s.WriteString("\n")
 		grad++
 	}
-	return s
+	return s.String()
 }
 
 func (m Map) FindNeighbors(fromPos Vector) map[string]Vector {
@@ -306,7 +305,7 @@ func (m Map) FindNeighbors(fromPos Vector) map[string]Vector {
 	return neighbors
 }
 
-func printValue(v interface{}) string {
+func printValue(v any) string {
 	ascii, isASCII := v.(int32)
 	if isASCII {
 		return fmt.Sprintf("%c", ascii)
@@ -315,35 +314,33 @@ func printValue(v interface{}) string {
 }
 
 func lineHeaderString(leftX, rightX int) string {
-	header1 := "\t  "
-	header2 := "\t ┌"
+	var header1 strings.Builder
+	header1.WriteString("\t  ")
+	var header2 strings.Builder
+	header2.WriteString("\t ┌")
 	grad := 0
 	for i := leftX; i <= rightX; i++ {
 		if grad%5 == 0 {
 			n := fmt.Sprint(i)
 			i += len(n) - 1
 			grad += len(n) - 1
-			header1 += n
-			header2 += "┴" + strings.Repeat("─", len(n)-1)
+			header1.WriteString(n)
+			header2.WriteRune('┴')
+			header2.WriteString(strings.Repeat("─", len(n)-1))
 		} else {
-			header1 += " "
-			header2 += "─"
+			header1.WriteRune(' ')
+			header2.WriteRune('─')
 		}
 		grad++
 	}
-	return header1 + "\n" + header2 + "\n"
+	return header1.String() + "\n" + header2.String() + "\n"
 }
 
-func hasMatch(v interface{}, matches []interface{}) bool {
+func hasMatch(v any, matches []any) bool {
 	if len(matches) == 0 {
 		return true
 	}
-	for _, match := range matches {
-		if v == match {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(matches, v)
 }
 
 func (m Map) IsColumnSame(startPoint Vector) bool {
@@ -401,7 +398,7 @@ func (m Map) Print() {
 	}
 }
 
-func (m Map) UpdatePosition(pos Vector, replacement interface{}) {
+func (m Map) UpdatePosition(pos Vector, replacement any) {
 	m[pos] = replacement
 }
 
